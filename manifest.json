@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "X 帖子浏览量",
+  "version": "1.0.0",
+  "description": "在 X 网页版的帖子操作栏中补显示浏览量。",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["post-views.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}
