@@ -7,6 +7,7 @@
 
   const articleSelector = 'article[data-testid="tweet"]';
   const marker = "data-x-post-views";
+  const slotMarker = "data-x-post-views-slot";
   const replySelector = '[data-testid="reply"], [data-engagement-action="reply"]';
   const likeSelector = '[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"]';
   const postIdPattern = /^\d{1,22}$/;
@@ -216,10 +217,10 @@
 
   function renderArticle(article) {
     const bar = findActionBar(article);
-    const indicator = ownedElements(article, `[${marker}]`)[0];
+    const existingSlot = ownedElements(article, `[${slotMarker}]`)[0];
     const id = bar && findPostId(article, bar);
     if (!id) {
-      indicator?.remove();
+      existingSlot?.remove();
       return;
     }
 
@@ -228,12 +229,18 @@
     const view = responseCount !== undefined ? { count: responseCount } :
       native.label ?? readViewLabel(bar.getAttribute("aria-label"));
     if (native.visible || !view) {
-      indicator?.remove();
+      existingSlot?.remove();
       return;
     }
 
     const { compact, full, label } = localeFormatters();
-    const target = indicator ?? makeIndicator();
+    const slot = existingSlot ?? document.createElement("span");
+    const target = slot.firstElementChild ?? makeIndicator();
+    if (!existingSlot) {
+      slot.setAttribute(slotMarker, "");
+      Object.assign(slot.style, { display: "inline-flex", alignItems: "center" });
+      slot.append(target);
+    }
     const text = view.abbreviated ?? compact.format(view.count);
     const title = label(view.abbreviated ?? full.format(view.count));
     if (target.lastElementChild.textContent !== text) target.lastElementChild.textContent = text;
@@ -241,10 +248,17 @@
       target.title = title;
       target.setAttribute("aria-label", title);
     }
-    if (target.parentElement !== bar) {
-      const likeSlot = [...bar.children].find(child => child.matches(likeSelector) || child.querySelector(likeSelector));
-      if (likeSlot) likeSlot.after(target);
-      else bar.append(target);
+    const replyIcon = bar.querySelector(replySelector)?.querySelector("svg");
+    const color = replyIcon ? getComputedStyle(replyIcon).color : "#71767b";
+    if (target.style.color !== color) target.style.color = color;
+
+    const likeSlot = [...bar.children].find(child => child.matches(likeSelector) || child.querySelector(likeSelector));
+    if (likeSlot) {
+      const flex = getComputedStyle(likeSlot).flex;
+      if (slot.style.flex !== flex) slot.style.flex = flex;
+      if (slot.previousElementSibling !== likeSlot || slot.parentElement !== bar) likeSlot.after(slot);
+    } else if (slot.parentElement !== bar) {
+      bar.append(slot);
     }
   }
 
@@ -259,10 +273,10 @@
   function needsRender(record) {
     if (record.type === "attributes" && record.attributeName === "lang") return true;
     if (record.target instanceof Element && record.target.closest(articleSelector)) {
-      if (record.target.closest(`[${marker}]`)) return false;
+      if (record.target.closest(`[${slotMarker}]`)) return false;
       if (record.type === "attributes") return true;
       return [...record.addedNodes, ...record.removedNodes].some(node =>
-        !(node instanceof Element && node.hasAttribute(marker)));
+        !(node instanceof Element && node.hasAttribute(slotMarker)));
     }
     return [...record.addedNodes].some(node =>
       node instanceof Element && (node.matches(articleSelector) || node.querySelector(articleSelector)));
