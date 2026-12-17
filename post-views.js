@@ -126,7 +126,7 @@
     const possibleLinks = [headerTime, article.previousElementSibling, analytics, ...times];
     for (const link of possibleLinks) {
       if (!link?.matches('a[href*="/status/"]')) continue;
-      const quote = link.closest('[role="link"]');
+      const quote = link.parentElement?.closest('[role="link"]');
       if (quote && quote !== article && article.contains(quote)) continue;
       const match = readStatusLink(link);
       if (match) return match[1];
